@@ -224,7 +224,8 @@ h1{font-size:25px;letter-spacing:-.4px;margin:0 0 8px}
       const history=readStore('webtube-searches'); history.unshift(query);
       writeStore('webtube-searches',[...new Set(history)].slice(0,12));
     } catch(error) {
-      message.textContent='No se pudo completar la búsqueda. Comprueba tu conexión e inténtalo de nuevo.';
+      console.error('WebTube search error:',error);
+      message.textContent='No se pudo completar la búsqueda ('+(error?.message||'error de red')+'). Comprueba la conexión e inténtalo de nuevo.';
     }
   }
 
