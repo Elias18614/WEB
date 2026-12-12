@@ -61,18 +61,10 @@
     <button type="button" data-section="biblioteca"><span>▤</span> Biblioteca</button>
   </nav>
   <main>
-    <section class="welcome">
-      <h1>¿Qué quieres ver?</h1>
-      <div class="muted">Introduce un enlace de un vídeo de YouTube y se reproducirá aquí, dentro de WebTube.</div>
-      <form class="url-form" id="playForm">
-        <input id="urlInput" type="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="Enlace del vídeo" required>
-        <button class="primary" type="submit">Ver vídeo</button>
-      </form>
-      <div class="player-wrap" id="playerWrap">
-        <iframe class="player" id="player" title="Reproductor de YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <div class="status" id="playerStatus">Reproduciendo mediante el reproductor oficial de YouTube.</div>
-      </div>
-    </section>
+    <div class="player-wrap" id="playerWrap">
+      <iframe class="player" id="player" title="Reproductor de YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="status" id="playerStatus">Reproduciendo mediante el reproductor oficial de YouTube.</div>
+    </div>
     <h1 id="sectionTitle">Inicio</h1>
     <div class="chips">
       <button class="chip" type="button" data-query="gaming">Gaming</button><button class="chip" type="button" data-query="tecnología">Tecnología</button><button class="chip" type="button" data-query="minecraft">Minecraft</button><button class="chip" type="button" data-query="roblox">Roblox</button>
@@ -105,7 +97,6 @@
     status.textContent = 'Reproduciendo mediante el reproductor oficial de YouTube.';
     document.getElementById('playerWrap').scrollIntoView({behavior:'smooth',block:'start'});
   }
-  document.getElementById('playForm').addEventListener('submit', e => { e.preventDefault(); play(document.getElementById('urlInput').value); });
 
   const API_URL = 'https://webtube-api.elias-e67.workers.dev/search?q=';
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key)||'[]'); } catch { return []; } };
@@ -186,7 +177,7 @@
     e.preventDefault();
     const value=document.getElementById('videoUrl').value.trim();
     if(!value) return;
-    if(getVideoId(value)){document.getElementById('urlInput').value=value;play(value);}
+    if(getVideoId(value)){play(value);}
     else searchVideos(value);
   });
   document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', async () => {
