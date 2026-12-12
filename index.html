@@ -40,6 +40,7 @@
     .video-info{padding:11px 12px}.video-title{font-size:14px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .video-channel{display:block;width:100%;padding:0;margin-top:7px;border:0;background:transparent;color:#aaa;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.video-channel:hover{color:#fff;text-decoration:underline}
     .search-message{color:#aaa;font-size:14px;margin:14px 0;min-height:20px}
+    .more-wrap{display:flex;justify-content:center;margin:8px 0 30px}.more-button{display:none;background:#292929;color:#fff;border:1px solid #444;border-radius:22px;padding:12px 26px;font-size:14px;font-weight:700;cursor:pointer}.more-button:hover{background:#3a3a3a}.more-button:disabled{opacity:.55;cursor:wait}
     .video-actions{display:flex;gap:8px;padding:0 12px 12px}.video-actions button{background:#303030;border:0;border-radius:7px;color:#eee;padding:7px 10px;font-size:12px;cursor:pointer}
     .shorts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
     .shorts-grid .video-card img{aspect-ratio:9/16;max-height:300px}
@@ -74,6 +75,7 @@
     </div>
     <div class="search-message" id="searchMessage" aria-live="polite">Busca algo arriba para descubrir vídeos.</div>
     <div class="results-grid" id="results"></div>
+    <div class="more-wrap"><button class="more-button" id="loadMore" type="button">Mostrar más vídeos ↓</button></div>
     <p class="muted" id="sectionText">Busca vídeos y reprodúcelos aquí, dentro de WebTube.</p>
     <div class="note muted">WebTube es una aplicación independiente que utiliza el reproductor oficial de YouTube. Algunos vídeos pueden tener la reproducción integrada desactivada por su propietario.</div>
   </main>
@@ -105,6 +107,10 @@
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key)||'[]'); } catch { return []; } };
   const writeStore = (key,value) => localStorage.setItem(key,JSON.stringify(value));
   let currentItems=[];
+  let lastSearchQuery='';
+  let lastSearchMode='normal';
+  let loadMoreStep=0;
+  let loadingMore=false;
   const GOOGLE_CLIENT_ID = "37713367897-jj7u9e3kp36jnog7kn50ftvp0udq8rgt.apps.googleusercontent.com";
   let youtubeAccessToken = null;
   function renderItems(items,mode='normal') {
@@ -147,6 +153,8 @@
     }
   }
   async function searchVideos(query,mode='normal') {
+    lastSearchQuery=query; lastSearchMode=mode; loadMoreStep=0; currentItems=[];
+    document.getElementById('loadMore').style.display='none';
     const message=document.getElementById('searchMessage');
     message.textContent='Buscando vídeos…';
     try {
@@ -158,12 +166,49 @@
       if(!items.length){message.textContent='No se han encontrado vídeos.';document.getElementById('results').replaceChildren();return;}
       message.textContent=items.length+' vídeos encontrados. Pulsa uno para reproducirlo.';
       renderItems(items,mode);
+      document.getElementById('loadMore').style.display='inline-block';
       const history=readStore('webtube-searches'); history.unshift(query);
       writeStore('webtube-searches',[...new Set(history)].slice(0,12));
     } catch(error) {
       message.textContent='No se pudo completar la búsqueda. Comprueba tu conexión e inténtalo de nuevo.';
     }
   }
+
+  async function loadMoreVideos(){
+    if(loadingMore || !lastSearchQuery) return;
+    loadingMore=true;
+    const button=document.getElementById('loadMore');
+    const message=document.getElementById('searchMessage');
+    button.disabled=true; button.textContent='Cargando vídeos…';
+    // El servicio no ofrece un cursor de paginación en la respuesta actual.
+    // Se consultan variantes relacionadas y se añaden solo vídeos nuevos.
+    const variations=[' más vídeos',' nuevos',' tutorial',' trucos',' 2026',' gameplay',' curiosidades',' mejores momentos'];
+    const known=new Set(currentItems.map(item=>item.id));
+    let added=[];
+    for(let attempt=0;attempt<variations.length && !added.length;attempt++){
+      const suffix=variations[(loadMoreStep+attempt)%variations.length];
+      try{
+        const response=await fetch(API_URL+encodeURIComponent(lastSearchQuery+suffix));
+        if(!response.ok) continue;
+        const data=await response.json();
+        added=(Array.isArray(data.items)?data.items:[]).filter(item=>item.id && !known.has(item.id));
+      }catch{}
+    }
+    loadMoreStep++;
+    if(added.length){
+      currentItems=[...currentItems,...added];
+      renderItems(currentItems,lastSearchMode);
+      message.textContent='Mostrando '+currentItems.length+' vídeos.';
+      button.textContent='Mostrar más vídeos ↓';
+    }else{
+      message.textContent='No he encontrado más vídeos diferentes para esta búsqueda. Prueba otra búsqueda.';
+      button.textContent='Intentar de nuevo';
+    }
+    button.disabled=false;
+    loadingMore=false;
+  }
+  document.getElementById('loadMore').addEventListener('click',loadMoreVideos);
+
   function showLibrary(){
     const items=readStore('webtube-library');
     document.getElementById('searchMessage').textContent=items.length?'Tus vídeos guardados en este dispositivo.':'Todavía no has guardado vídeos. Usa «＋ Guardar» en cualquier vídeo.';
