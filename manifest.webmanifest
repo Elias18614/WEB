@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "WebTube",
-  "short_name": "WebTube",
-  "description": "Aplicación para ver vídeos de YouTube.",
+  "name": "Aprendizaje",
+  "short_name": "Aprende",
+  "description": "Aplicación de aprendizaje",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f0f0f",
-  "theme_color": "#0f0f0f",
+  "theme_color": "#3157a4",
   "icons": [
     { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
