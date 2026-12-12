@@ -32,6 +32,12 @@
     .status{margin-top:12px;color:#aaa;font-size:13px}
     .chips{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}
     .chip{border:1px solid #383838;background:#272727;color:#eee;border-radius:8px;padding:9px 14px;font-size:13px}
+    .results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin:18px 0 30px}
+    .video-card{padding:0;text-align:left;background:#181818;border:1px solid #303030;border-radius:12px;overflow:hidden;color:#f1f1f1;cursor:pointer;min-width:0}
+    .video-card:hover{background:#242424}.video-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#252525}
+    .video-info{padding:11px 12px}.video-title{font-size:14px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .video-channel{font-size:12px;color:#aaa;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .search-message{color:#aaa;font-size:14px;margin:14px 0;min-height:20px}
     .note{border-top:1px solid #292929;margin-top:28px;padding-top:18px}
     @media(max-width:700px){header{padding:0 12px;gap:10px}.brand{font-size:18px}nav{width:64px;padding:12px 6px}nav button{justify-content:center;padding:13px 0;font-size:0}nav button span{font-size:19px}main{padding:22px 15px}.url-form{flex-direction:column}.url-form button{padding:13px}}
   </style>
@@ -40,7 +46,7 @@
 <header>
   <div class="brand"><span class="logo">▶</span> WebTube</div>
   <form class="search" id="searchForm" role="search">
-    <input id="videoUrl" type="search" placeholder="Pega un enlace de YouTube…" aria-label="Enlace de YouTube">
+    <input id="videoUrl" type="search" placeholder="Buscar vídeos o pegar un enlace…" aria-label="Buscar vídeos o pegar un enlace">
     <button aria-label="Reproducir" type="submit">▶</button>
   </form>
 </header>
@@ -67,7 +73,7 @@
     <div class="chips">
       <span class="chip">Vídeos</span><span class="chip">Música</span><span class="chip">Gaming</span><span class="chip">Tecnología</span>
     </div>
-    <p class="muted" id="sectionText">La reproducción integrada ya funciona. La búsqueda automática y los vídeos recomendados necesitan configurar la API oficial de YouTube; no hace falta poner ninguna clave ahora.</p>
+    <p class="muted" id="sectionText">Busca vídeos y reprodúcelos aquí, dentro de WebTube.</p>
     <div class="note muted">WebTube es una aplicación independiente que utiliza el reproductor oficial de YouTube. Algunos vídeos pueden tener la reproducción integrada desactivada por su propietario.</div>
   </main>
 </div>
@@ -94,12 +100,46 @@
     document.getElementById('playerWrap').scrollIntoView({behavior:'smooth',block:'start'});
   }
   document.getElementById('playForm').addEventListener('submit', e => { e.preventDefault(); play(document.getElementById('urlInput').value); });
-  document.getElementById('searchForm').addEventListener('submit', e => { e.preventDefault(); const value=document.getElementById('videoUrl').value; document.getElementById('urlInput').value=value; play(value); });
+
+  const API_URL = 'https://webtube-api.elias-e67.workers.dev/search?q=';
+  async function searchVideos(query) {
+    const results=document.getElementById('results');
+    const message=document.getElementById('searchMessage');
+    message.textContent='Buscando vídeos…'; results.replaceChildren();
+    try {
+      const response=await fetch(API_URL+encodeURIComponent(query));
+      if(!response.ok) throw new Error('HTTP '+response.status);
+      const data=await response.json();
+      const items=Array.isArray(data.items)?data.items:[];
+      if(!items.length){message.textContent='No se han encontrado vídeos. Prueba con otra búsqueda.';return;}
+      message.textContent=items.length+' vídeos encontrados. Pulsa uno para reproducirlo.';
+      for(const item of items){
+        if(!item.id) continue;
+        const card=document.createElement('button'); card.type='button'; card.className='video-card';
+        const img=document.createElement('img'); img.src=item.thumbnail||''; img.alt=''; img.loading='lazy';
+        const info=document.createElement('div'); info.className='video-info';
+        const title=document.createElement('div'); title.className='video-title'; title.textContent=item.title||'Vídeo de YouTube';
+        const channel=document.createElement('div'); channel.className='video-channel'; channel.textContent=item.channel||'';
+        info.append(title,channel); card.append(img,info);
+        card.addEventListener('click',()=>{play(item.id);document.getElementById('playerWrap').scrollIntoView({behavior:'smooth',block:'start'});});
+        results.append(card);
+      }
+    } catch(error) {
+      message.textContent='No se pudo completar la búsqueda. Comprueba tu conexión e inténtalo de nuevo.';
+    }
+  }
+  document.getElementById('searchForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const value=document.getElementById('videoUrl').value.trim();
+    if(!value) return;
+    if(getVideoId(value)){document.getElementById('urlInput').value=value;play(value);}
+    else searchVideos(value);
+  });
   document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active')); button.classList.add('active');
     const section=button.dataset.section;
     document.getElementById('sectionTitle').textContent=section==='inicio'?'Inicio':section==='shorts'?'Shorts':'Biblioteca';
-    document.getElementById('sectionText').textContent=section==='shorts'?'Pega el enlace de un Short de YouTube arriba para verlo aquí.':section==='biblioteca'?'Tu biblioteca podrá conectarse en una siguiente versión.':'La reproducción integrada ya funciona. La búsqueda automática y los vídeos recomendados necesitan configurar la API oficial de YouTube.';
+    document.getElementById('sectionText').textContent=section==='shorts'?'Pega el enlace de un Short de YouTube arriba para verlo aquí.':section==='biblioteca'?'Tu biblioteca podrá conectarse en una siguiente versión.':'Busca vídeos con la barra superior y pulsa uno para reproducirlo aquí.';
   }));
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
