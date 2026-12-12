@@ -104,7 +104,9 @@
   const API_URL = 'https://webtube-api.elias-e67.workers.dev/search?q=';
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key)||'[]'); } catch { return []; } };
   const writeStore = (key,value) => localStorage.setItem(key,JSON.stringify(value));
-  let currentItems=[];\n  const GOOGLE_CLIENT_ID = "37713367897-jj7u9e3kp36jnog7kn50ftvp0udq8rgt.apps.googleusercontent.com";\n  let youtubeAccessToken = null;
+  let currentItems=[];
+  const GOOGLE_CLIENT_ID = "37713367897-jj7u9e3kp36jnog7kn50ftvp0udq8rgt.apps.googleusercontent.com";
+  let youtubeAccessToken = null;
   function renderItems(items,mode='normal') {
     const results=document.getElementById('results');
     results.replaceChildren();
