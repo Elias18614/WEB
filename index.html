@@ -9,19 +9,19 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>WebTube</title>
   <style>
-    :root{color-scheme:dark;font-family:Roboto,Arial,sans-serif;background:#0f0f0f;color:#f1f1f1}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh}
+    :root{color-scheme:dark;font-family:Roboto,Arial,sans-serif;background:#0f0f0f;color:#f1f1f1;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    *{box-sizing:border-box}html,body{width:100%;max-width:100%;margin:0;overflow-x:hidden}body{min-height:100vh}
     header{height:60px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#0f0f0f;position:sticky;top:0;z-index:2;border-bottom:1px solid #252525}
     .brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-1px;white-space:nowrap}
     .logo{width:34px;height:24px;border-radius:8px;background:#f03;color:white;display:grid;place-items:center;font-size:15px}
-    .search{display:flex;max-width:620px;width:100%;margin:auto;height:40px}
+    .search{display:flex;flex:1;min-width:0;max-width:620px;width:100%;margin:auto;height:40px}
     .search input{flex:1;min-width:0;background:#121212;border:1px solid #333;border-radius:22px 0 0 22px;padding:0 17px;color:white;font-size:15px;outline:none}
     .search button{width:64px;border:1px solid #333;border-left:0;border-radius:0 22px 22px 0;background:#282828;color:white;font-size:18px;cursor:pointer}
     .layout{display:flex;min-height:calc(100vh - 60px)}
     nav{width:210px;padding:18px 12px;border-right:1px solid #252525;flex-shrink:0}
     nav button{display:flex;align-items:center;gap:18px;width:100%;padding:13px 15px;border:0;border-radius:10px;background:transparent;color:#eee;text-align:left;font-size:15px;cursor:pointer}
     nav button.active,nav button:hover{background:#292929}
-    main{width:min(1100px,100%);margin:0 auto;padding:28px 30px 60px}
+    main{flex:1;min-width:0;width:min(1100px,100%);margin:0 auto;padding:28px 30px 60px}
     h1{font-size:23px;margin:0 0 8px} .muted{color:#aaa;font-size:14px;line-height:1.5}
     .welcome{padding:22px;border:1px solid #303030;border-radius:16px;background:#181818;margin:0 0 24px}
     .url-form{display:flex;gap:8px;margin-top:16px;max-width:720px}
