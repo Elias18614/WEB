@@ -38,7 +38,7 @@
     .video-card{padding:0;text-align:left;background:#181818;border:1px solid #303030;border-radius:12px;overflow:hidden;color:#f1f1f1;cursor:pointer;min-width:0}
     .video-card:hover{background:#242424}.video-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#252525}
     .video-info{padding:11px 12px}.video-title{font-size:14px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    .video-channel{font-size:12px;color:#aaa;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .video-channel{display:block;width:100%;padding:0;margin-top:7px;border:0;background:transparent;color:#aaa;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.video-channel:hover{color:#fff;text-decoration:underline}
     .search-message{color:#aaa;font-size:14px;margin:14px 0;min-height:20px}
     .video-actions{display:flex;gap:8px;padding:0 12px 12px}.video-actions button{background:#303030;border:0;border-radius:7px;color:#eee;padding:7px 10px;font-size:12px;cursor:pointer}
     .shorts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
@@ -119,7 +119,8 @@
       const img=document.createElement('img'); img.src=item.thumbnail||''; img.alt=''; img.loading='lazy';
       const info=document.createElement('div'); info.className='video-info';
       const title=document.createElement('div'); title.className='video-title'; title.textContent=item.title||'Vídeo de YouTube';
-      const channel=document.createElement('div'); channel.className='video-channel'; channel.textContent=item.channel||'';
+      const channel=document.createElement('button'); channel.type='button'; channel.className='video-channel'; channel.textContent=item.channel||''; channel.title='Ver vídeos de '+(item.channel||'este canal');
+      channel.addEventListener('click',e=>{e.stopPropagation(); if(item.channel) searchVideos('videos del canal '+item.channel);});
       info.append(title,channel); open.append(img,info);
       open.addEventListener('click',()=>{play(item.id);});
       const actions=document.createElement('div'); actions.className='video-actions';
@@ -204,13 +205,16 @@
   document.getElementById('googleConnect').addEventListener('click',connectYouTube);
   async function showRecommendations(){
     const likes=readStore('webtube-likes'), history=readStore('webtube-searches');
-    const topic=likes.length?'videos similares a '+likes[0].title:(history[0]||'gaming y tecnología');
+    const discovery=['Minecraft novedades','tecnología curiosidades','robótica proyectos','videojuegos momentos divertidos','experimentos ciencia','programación trucos','gaming retos','inventos increíbles'];
+    const topic=likes.length?'videos similares a '+likes[Math.floor(Math.random()*Math.min(likes.length,5))].title:(history.length?history[Math.floor(Math.random()*history.length)]:discovery[Math.floor(Math.random()*discovery.length)]);
     document.getElementById('searchMessage').textContent='Recomendaciones basadas en tus búsquedas y vídeos que marcas con «Me gusta».';
     await searchVideos(topic);
   }
   async function showShorts(){
-    document.getElementById('searchMessage').textContent='Vídeos cortos encontrados en YouTube. La API no ofrece un filtro oficial que garantice que todos sean Shorts.';
-    await searchVideos('shorts populares', 'shorts');
+    const topics=['shorts gaming','shorts minecraft','shorts tecnología','shorts humor','shorts curiosidades','shorts robótica','shorts videojuegos'];
+    const topic=topics[Math.floor(Math.random()*topics.length)];
+    document.getElementById('searchMessage').textContent='Descubriendo Shorts diferentes. La API no garantiza que todos los resultados sean Shorts.';
+    await searchVideos(topic, 'shorts');
   }
   document.getElementById('searchForm').addEventListener('submit', e => {
     e.preventDefault();
