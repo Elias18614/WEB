@@ -7,6 +7,7 @@
   <meta name="description" content="WebTube, tu aplicación para ver vídeos de YouTube.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <title>WebTube</title>
   <style>
     :root{color-scheme:dark;font-family:Roboto,Arial,sans-serif;background:#0f0f0f;color:#f1f1f1;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -15,6 +16,7 @@
     .brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-1px;white-space:nowrap}
     .logo{width:34px;height:24px;border-radius:8px;background:#f03;color:white;display:grid;place-items:center;font-size:15px}
     .search{display:flex;flex:1;min-width:0;max-width:620px;width:100%;margin:auto;height:40px}
+    .google-connect{border:1px solid #444;border-radius:20px;background:#222;color:#fff;padding:9px 13px;white-space:nowrap;cursor:pointer;font-size:13px}
     .search input{flex:1;min-width:0;background:#121212;border:1px solid #333;border-radius:22px 0 0 22px;padding:0 17px;color:white;font-size:15px;outline:none}
     .search button{width:64px;border:1px solid #333;border-left:0;border-radius:0 22px 22px 0;background:#282828;color:white;font-size:18px;cursor:pointer}
     .layout{display:flex;min-height:calc(100vh - 60px)}
@@ -53,6 +55,7 @@
     <input id="videoUrl" type="search" placeholder="Buscar vídeos o pegar un enlace…" aria-label="Buscar vídeos o pegar un enlace">
     <button aria-label="Reproducir" type="submit">▶</button>
   </form>
+  <button class="google-connect" id="googleConnect" type="button">Conectar YouTube</button>
 </header>
 <div class="layout">
   <nav aria-label="Navegación">
@@ -101,7 +104,7 @@
   const API_URL = 'https://webtube-api.elias-e67.workers.dev/search?q=';
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key)||'[]'); } catch { return []; } };
   const writeStore = (key,value) => localStorage.setItem(key,JSON.stringify(value));
-  let currentItems=[];
+  let currentItems=[];\n  const GOOGLE_CLIENT_ID = "37713367897-jj7u9e3kp36jnog7kn50ftvp0udq8rgt.apps.googleusercontent.com";\n  let youtubeAccessToken = null;
   function renderItems(items,mode='normal') {
     const results=document.getElementById('results');
     results.replaceChildren();
@@ -163,6 +166,40 @@
     document.getElementById('searchMessage').textContent=items.length?'Tus vídeos guardados en este dispositivo.':'Todavía no has guardado vídeos. Usa «＋ Guardar» en cualquier vídeo.';
     renderItems(items);
   }
+  async function connectYouTube(){
+    const message=document.getElementById('searchMessage');
+    if(!window.google?.accounts?.oauth2){message.textContent='No se ha podido cargar el acceso de Google. Recarga la página.';return;}
+    const client=google.accounts.oauth2.initTokenClient({
+      client_id:GOOGLE_CLIENT_ID,
+      scope:'https://www.googleapis.com/auth/youtube.readonly',
+      callback:async response=>{
+        if(response.error){message.textContent='Google no ha autorizado el acceso. Comprueba los permisos y la configuración OAuth.';return;}
+        youtubeAccessToken=response.access_token;
+        document.getElementById('googleConnect').textContent='YouTube conectado';
+        message.textContent='Consultando tus suscripciones y vídeos que te gustan…';
+        try{
+          const headers={Authorization:'Bearer '+youtubeAccessToken};
+          const [subsRes,likesRes]=await Promise.all([
+            fetch('https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50',{headers}),
+            fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&myRating=like&maxResults=25',{headers})
+          ]);
+          if(!subsRes.ok||!likesRes.ok) throw new Error('YouTube API '+subsRes.status+'/'+likesRes.status);
+          const subs=await subsRes.json(), likes=await likesRes.json();
+          const channels=(subs.items||[]).map(x=>x.snippet?.title).filter(Boolean);
+          const liked=(likes.items||[]).map(x=>x.snippet?.title).filter(Boolean);
+          const topics=[...liked.slice(0,5),...channels.slice(0,5)];
+          if(!topics.length){message.textContent='La cuenta se ha conectado, pero YouTube no ha devuelto suscripciones ni vídeos que te gustan.';return;}
+          const query=topics.slice(0,5).join(' ');
+          message.textContent='Recomendaciones basadas en tu YouTube: '+channels.length+' suscripciones y '+liked.length+' vídeos que te gustan.';
+          await searchVideos(query);
+        }catch(error){
+          message.textContent='La cuenta se ha conectado, pero no se pudieron leer tus datos de YouTube. Revisa que YouTube Data API v3 esté activada y que tu cuenta tenga permiso.';
+        }
+      }
+    });
+    client.requestAccessToken({prompt:'consent'});
+  }
+  document.getElementById('googleConnect').addEventListener('click',connectYouTube);
   async function showRecommendations(){
     const likes=readStore('webtube-likes'), history=readStore('webtube-searches');
     const topic=likes.length?'videos similares a '+likes[0].title:(history[0]||'gaming y tecnología');
